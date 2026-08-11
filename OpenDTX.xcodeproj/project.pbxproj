@@ -1,0 +1,281 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 70;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		70980AC6302A97150016DF0F /* DTXParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70980AC2302A97150016DF0F /* DTXParser.swift */; };
+		70980AC7302A97150016DF0F /* DTXLibraryScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70980AC1302A97150016DF0F /* DTXLibraryScanner.swift */; };
+		70980AC8302A97150016DF0F /* DTXTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70980AC3302A97150016DF0F /* DTXTypes.swift */; };
+		A10000010000000000000004 /* OpenDTXApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000004 /* OpenDTXApp.swift */; };
+		A10000010000000000000005 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000005 /* ContentView.swift */; };
+		A10000010000000000000006 /* MetalNoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000006 /* MetalNoteView.swift */; };
+		A10000010000000000000007 /* AudioPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000007 /* AudioPlayer.swift */; };
+		A10000010000000000000008 /* NoteShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000008 /* NoteShaders.metal */; };
+		A1000001000000000000000C /* AudioDecoder.m in Sources */ = {isa = PBXBuildFile; fileRef = A2000001000000000000000C /* AudioDecoder.m */; };
+		A1000001000000000000000D /* AudioAssetResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000001000000000000000D /* AudioAssetResolver.swift */; };
+		A10000010000000000000010 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A20000010000000000000010 /* AVFoundation.framework */; };
+		A10000010000000000000011 /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A20000010000000000000011 /* AudioToolbox.framework */; };
+		A10000010000000000000012 /* DTX_charts in Resources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000012 /* DTX_charts */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		70980AC1302A97150016DF0F /* DTXLibraryScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DTXLibraryScanner.swift; sourceTree = "<group>"; };
+		70980AC2302A97150016DF0F /* DTXParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DTXParser.swift; sourceTree = "<group>"; };
+		70980AC3302A97150016DF0F /* DTXTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DTXTypes.swift; sourceTree = "<group>"; };
+		A20000010000000000000004 /* OpenDTXApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenDTXApp.swift; sourceTree = "<group>"; };
+		A20000010000000000000005 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A20000010000000000000006 /* MetalNoteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalNoteView.swift; sourceTree = "<group>"; };
+		A20000010000000000000007 /* AudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPlayer.swift; sourceTree = "<group>"; };
+		A20000010000000000000008 /* NoteShaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = NoteShaders.metal; sourceTree = "<group>"; };
+		A2000001000000000000000A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A2000001000000000000000B /* OpenDTX.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OpenDTX.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A2000001000000000000000C /* AudioDecoder.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AudioDecoder.m; sourceTree = "<group>"; };
+		A2000001000000000000000D /* AudioAssetResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioAssetResolver.swift; sourceTree = "<group>"; };
+		A2000001000000000000000E /* AudioDecoder.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AudioDecoder.h; sourceTree = "<group>"; };
+		A2000001000000000000000F /* OpenDTX-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "OpenDTX-Bridging-Header.h"; sourceTree = "<group>"; };
+		A20000010000000000000010 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
+		A20000010000000000000011 /* AudioToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = System/Library/Frameworks/AudioToolbox.framework; sourceTree = SDKROOT; };
+		A20000010000000000000012 /* DTX_charts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = DTX_charts; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A30000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000010000000000000010 /* AVFoundation.framework in Frameworks */,
+				A10000010000000000000011 /* AudioToolbox.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		70980AC4302A97150016DF0F /* OpenDTXCore */ = {
+			isa = PBXGroup;
+			children = (
+				70980AC1302A97150016DF0F /* DTXLibraryScanner.swift */,
+				70980AC2302A97150016DF0F /* DTXParser.swift */,
+				70980AC3302A97150016DF0F /* DTXTypes.swift */,
+			);
+			path = OpenDTXCore;
+			sourceTree = "<group>";
+		};
+		70980AC5302A97150016DF0F /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				70980AC4302A97150016DF0F /* OpenDTXCore */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		A40000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				A40000010000000000000002 /* OpenDTXApp */,
+				A20000010000000000000010 /* AVFoundation.framework */,
+				A20000010000000000000011 /* AudioToolbox.framework */,
+				A40000010000000000000004 /* Products */,
+				70980AC5302A97150016DF0F /* Sources */,
+				A20000010000000000000012 /* DTX_charts */,
+			);
+			sourceTree = "<group>";
+		};
+		A40000010000000000000002 /* OpenDTXApp */ = {
+			isa = PBXGroup;
+			children = (
+				A20000010000000000000004 /* OpenDTXApp.swift */,
+				A20000010000000000000005 /* ContentView.swift */,
+				A20000010000000000000006 /* MetalNoteView.swift */,
+				A20000010000000000000007 /* AudioPlayer.swift */,
+				A2000001000000000000000C /* AudioDecoder.m */,
+				A2000001000000000000000D /* AudioAssetResolver.swift */,
+				A2000001000000000000000E /* AudioDecoder.h */,
+				A2000001000000000000000F /* OpenDTX-Bridging-Header.h */,
+				A20000010000000000000008 /* NoteShaders.metal */,
+				A2000001000000000000000A /* Info.plist */,
+			);
+			path = OpenDTXApp;
+			sourceTree = "<group>";
+		};
+		A40000010000000000000004 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A2000001000000000000000B /* OpenDTX.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A50000010000000000000001 /* OpenDTX */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A60000010000000000000002 /* Build configuration list for PBXNativeTarget "OpenDTX" */;
+			buildPhases = (
+				A30000010000000000000002 /* Sources */,
+				A30000010000000000000001 /* Frameworks */,
+				A30000010000000000000003 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = OpenDTX;
+			productName = OpenDTX;
+			productReference = A2000001000000000000000B /* OpenDTX.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A70000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+			};
+			buildConfigurationList = A60000010000000000000001 /* Build configuration list for PBXProject "OpenDTX" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A40000010000000000000001;
+			productRefGroup = A40000010000000000000004 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A50000010000000000000001 /* OpenDTX */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A30000010000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000010000000000000012 /* DTX_charts in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A30000010000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000010000000000000004 /* OpenDTXApp.swift in Sources */,
+				A10000010000000000000005 /* ContentView.swift in Sources */,
+				A10000010000000000000006 /* MetalNoteView.swift in Sources */,
+				A10000010000000000000007 /* AudioPlayer.swift in Sources */,
+				A1000001000000000000000C /* AudioDecoder.m in Sources */,
+				A1000001000000000000000D /* AudioAssetResolver.swift in Sources */,
+				70980AC6302A97150016DF0F /* DTXParser.swift in Sources */,
+				70980AC7302A97150016DF0F /* DTXLibraryScanner.swift in Sources */,
+				70980AC8302A97150016DF0F /* DTXTypes.swift in Sources */,
+				A10000010000000000000008 /* NoteShaders.metal in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A80000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = OpenDTXApp/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music-games";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.OpenDTX;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "OpenDTXApp/OpenDTX-Bridging-Header.h";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Debug;
+		};
+		A80000010000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = OpenDTXApp/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music-games";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.OpenDTX;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "OpenDTXApp/OpenDTX-Bridging-Header.h";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Release;
+		};
+		A80000010000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+			};
+			name = Debug;
+		};
+		A80000010000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A60000010000000000000001 /* Build configuration list for PBXProject "OpenDTX" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A80000010000000000000003 /* Debug */,
+				A80000010000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A60000010000000000000002 /* Build configuration list for PBXNativeTarget "OpenDTX" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A80000010000000000000001 /* Debug */,
+				A80000010000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A70000010000000000000001 /* Project object */;
+}
