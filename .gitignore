@@ -1,0 +1,39 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Xcode / SwiftPM
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+
+# General build and cache output
+.cache/
+build/
+dist/
+tmp/
+temp/
+*.log
+
+# IDE settings and temporary files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Windows temporary files
+Thumbs.db
+desktop.ini
+
+# Local/debug community charts and generated chart assets
+/DTX_charts/*
+
+# External reference project and vendored library
+/DTXmaniaNX/
+/miniaudio/
