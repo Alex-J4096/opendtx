@@ -9,9 +9,37 @@ struct NoteJudgementVisualEvent: Equatable {
     let occurredAt: TimeInterval
 }
 
+/// Visual contract for a note. The texture identifier is intentionally unused
+/// for now, but keeps the renderer ready for atlas or asset-backed note skins.
+struct NoteVisualStyle {
+    var textureIdentifier: String?
+    var fillColor: SIMD4<Float>
+    var widthScale: Float
+    var height: Float
+
+    static let placeholder = NoteVisualStyle(
+        textureIdentifier: nil,
+        fillColor: SIMD4(0.32, 0.82, 1.0, 1.0),
+        widthScale: 0.72,
+        height: 0.035
+    )
+}
+
+enum JudgementLineLayout {
+    static func metalY(for settingPosition: Double) -> Double {
+        min(max(-0.70 + settingPosition * 0.56, -0.88), 0.78)
+    }
+
+    static func previewUnitY(for settingPosition: Double) -> Double {
+        (1 - metalY(for: settingPosition)) / 2
+    }
+}
+
 struct MetalNoteView: UIViewRepresentable {
     let chart: DTXChart?
     let scrollSpeed: Double
+    let judgementLinePosition: Double
+    let noteStyle: NoteVisualStyle
     let judgementGeneration: Int
     let judgementEvents: [NoteJudgementVisualEvent]
     let audioTime: () -> TimeInterval
@@ -20,6 +48,8 @@ struct MetalNoteView: UIViewRepresentable {
     init(
         chart: DTXChart?,
         scrollSpeed: Double,
+        judgementLinePosition: Double = 0,
+        noteStyle: NoteVisualStyle = .placeholder,
         judgementGeneration: Int = 0,
         judgementEvents: [NoteJudgementVisualEvent] = [],
         audioTime: @escaping () -> TimeInterval,
@@ -27,6 +57,8 @@ struct MetalNoteView: UIViewRepresentable {
     ) {
         self.chart = chart
         self.scrollSpeed = scrollSpeed
+        self.judgementLinePosition = judgementLinePosition
+        self.noteStyle = noteStyle
         self.judgementGeneration = judgementGeneration
         self.judgementEvents = judgementEvents
         self.audioTime = audioTime
@@ -50,6 +82,8 @@ struct MetalNoteView: UIViewRepresentable {
         view.clearColor = MTLClearColor(red: 0.035, green: 0.045, blue: 0.07, alpha: 1)
         context.coordinator.chart = chart
         context.coordinator.scrollSpeed = Float(scrollSpeed)
+        context.coordinator.judgementLinePosition = Float(judgementLinePosition)
+        context.coordinator.noteStyle = noteStyle
         context.coordinator.audioTime = audioTime
         context.coordinator.updateJudgements(
             generation: judgementGeneration,
@@ -62,6 +96,8 @@ struct MetalNoteView: UIViewRepresentable {
         view.onLaneHit = onLaneHit
         context.coordinator.chart = chart
         context.coordinator.scrollSpeed = Float(scrollSpeed)
+        context.coordinator.judgementLinePosition = Float(judgementLinePosition)
+        context.coordinator.noteStyle = noteStyle
         context.coordinator.audioTime = audioTime
         context.coordinator.updateJudgements(
             generation: judgementGeneration,
@@ -78,6 +114,8 @@ struct MetalNoteView: UIViewRepresentable {
         }
         var audioTime: () -> TimeInterval = { 0 }
         var scrollSpeed: Float = 1.0
+        var judgementLinePosition: Float = 0
+        var noteStyle = NoteVisualStyle.placeholder
 
         private var commandQueue: MTLCommandQueue?
         private var pipeline: MTLRenderPipelineState?
@@ -98,6 +136,10 @@ struct MetalNoteView: UIViewRepresentable {
         private static let visibleFuture: Float = 4.0
         private static let hitHighlightDuration: Float = 0.16
 
+        private var judgementLineY: Float {
+            Float(JudgementLineLayout.metalY(for: Double(judgementLinePosition)))
+        }
+
         private struct NoteInstance {
             var center: SIMD2<Float>
             var size: SIMD2<Float>
@@ -107,7 +149,6 @@ struct MetalNoteView: UIViewRepresentable {
         private struct PreparedNote {
             let time: Float
             let lane: Int
-            let color: SIMD4<Float>
             let noteIndex: Int
         }
 
@@ -208,7 +249,7 @@ struct MetalNoteView: UIViewRepresentable {
                 for measureLine in preparedMeasureLines[firstVisibleMeasure...] {
                     let delta = measureLine.time - currentTime
                     guard delta < visibleFuture else { break }
-                    let y = -0.70 + delta * velocity
+                    let y = judgementLineY + delta * velocity
                     guard y > -1.0, y < 1.0 else { continue }
                     let isMajor = measureLine.number.isMultiple(of: 4)
                     instances.append(NoteInstance(
@@ -221,7 +262,7 @@ struct MetalNoteView: UIViewRepresentable {
                 }
 
                 instances.append(NoteInstance(
-                    center: SIMD2(0, -0.70),
+                    center: SIMD2(0, judgementLineY),
                     size: SIMD2(1.75, 0.008),
                     color: SIMD4(0.95, 0.95, 1.0, 0.9)
                 ))
@@ -232,11 +273,11 @@ struct MetalNoteView: UIViewRepresentable {
                     guard delta < visibleFuture else { break }
                     guard delta >= 0, !resolvedNoteIndices.contains(note.noteIndex) else { continue }
                     let x = -0.86 + laneWidth * (Float(note.lane) + 0.5)
-                    let y = -0.70 + Float(delta) * velocity
+                    let y = judgementLineY + Float(delta) * velocity
                     instances.append(NoteInstance(
                         center: SIMD2(x, y),
-                        size: SIMD2(laneWidth * 0.72, 0.035),
-                        color: note.color
+                        size: SIMD2(laneWidth * noteStyle.widthScale, noteStyle.height),
+                        color: noteStyle.fillColor
                     ))
                 }
 
@@ -249,7 +290,7 @@ struct MetalNoteView: UIViewRepresentable {
                     var color = highlight.color
                     color.w *= 1 - progress
                     instances.append(NoteInstance(
-                        center: SIMD2(x, -0.70),
+                        center: SIMD2(x, judgementLineY),
                         size: SIMD2(
                             laneWidth * (0.78 + progress * 0.18),
                             0.045 + progress * 0.035
@@ -288,12 +329,6 @@ struct MetalNoteView: UIViewRepresentable {
                 return PreparedNote(
                     time: Float(chart.seconds(at: note.beat)),
                     lane: lane,
-                    color: SIMD4(
-                        0.25 + Float(lane % 3) * 0.16,
-                        0.75 - Float(lane % 2) * 0.12,
-                        1.0,
-                        1.0
-                    ),
                     noteIndex: noteIndex
                 )
             }
