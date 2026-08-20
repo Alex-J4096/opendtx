@@ -3,10 +3,12 @@ import Combine
 import Foundation
 
 @MainActor
-final class AudioPlayer: NSObject, ObservableObject {
+final class AudioPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published private(set) var isPlaying = false
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
+    @Published private(set) var volume: Float = 1.0
+    @Published private(set) var playbackCompletionGeneration = 0
 
     private var player: AVAudioPlayer?
     private var pausedTime = 0.0
@@ -31,7 +33,9 @@ final class AudioPlayer: NSObject, ObservableObject {
             }.value
             try Task.checkCancellation()
             let newPlayer = try AVAudioPlayer(contentsOf: sourceURL)
+            newPlayer.delegate = self
             newPlayer.prepareToPlay()
+            newPlayer.volume = volume
             player = newPlayer
         } catch is CancellationError {
             // A newer load request may have superseded this one.
@@ -65,12 +69,31 @@ final class AudioPlayer: NSObject, ObservableObject {
         pausedTime = 0
         isPlaying = false
     }
+
+    func setVolume(_ volume: Float) {
+        let clampedVolume = min(max(volume, 0), 1)
+        self.volume = clampedVolume
+        player?.volume = clampedVolume
+    }
+
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        let finishedAt = player.duration
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            pausedTime = finishedAt
+            isPlaying = false
+            if flag {
+                playbackCompletionGeneration += 1
+            }
+        }
+    }
 }
 
 @MainActor
 final class ChartSamplePlayer: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
+    @Published private(set) var volume: Float = 1.0
 
     private static let polyphony = 4
 
@@ -200,6 +223,12 @@ final class ChartSamplePlayer: ObservableObject {
         }
     }
 
+    func setVolume(_ volume: Float) {
+        let clampedVolume = min(max(volume, 0), 1)
+        self.volume = clampedVolume
+        engine.mainMixerNode.outputVolume = clampedVolume
+    }
+
     private func install(_ samples: [PreparedSample]) {
         let mixer = engine.mainMixerNode
         for sample in samples {
@@ -227,6 +256,7 @@ final class ChartSamplePlayer: ObservableObject {
         }
         groups.removeAll(keepingCapacity: true)
         engine.reset()
+        engine.mainMixerNode.outputVolume = volume
     }
 
     private func configureAudioSession() throws {
