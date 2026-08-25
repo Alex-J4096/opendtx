@@ -55,6 +55,8 @@ final class GameplaySettings: ObservableObject {
     @Published var judgementLinePosition = 0.0
     @Published var volume = 1.0
     @Published var autoPlayEnabled = true
+
+    let midi = MIDIInputManager()
 }
 
 private enum OpenDTXPalette {
@@ -615,10 +617,19 @@ private func difficultyLevelText(_ rawLevel: Int?) -> String {
 }
 
 struct GameplaySettingsView: View {
+    private enum Section: String, CaseIterable, Identifiable {
+        case gameplay
+        case midi
+
+        var id: String { rawValue }
+        var title: String { self == .gameplay ? "游玩" : "MIDI 鼓" }
+    }
+
     @ObservedObject var settings: GameplaySettings
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isAdjustingJudgementLine = false
+    @State private var section = Section.gameplay
 
     var body: some View {
         GeometryReader { geometry in
@@ -633,76 +644,14 @@ struct GameplaySettingsView: View {
                             .frame(width: min(max(geometry.size.width * 0.27, 230), 320))
 
                         ScrollView {
-                            VStack(spacing: 16) {
-                                SettingsCard(
-                                    title: "谱面流速",
-                                    description: "只改变音符移动速度，不改变歌曲音高。",
-                                    systemImage: "gauge.with.dots.needle.67percent"
-                                ) {
-                                    HStack {
-                                        Text("慢")
-                                        Spacer()
-                                        Text("x\(settings.scrollSpeed, specifier: "%.1f")")
-                                            .font(.title3.weight(.black).monospacedDigit())
-                                            .foregroundStyle(OpenDTXPalette.yellow)
-                                        Spacer()
-                                        Text("快")
-                                    }
-                                    .font(.caption.weight(.bold))
-                                    .foregroundStyle(OpenDTXPalette.whiteBlue.opacity(0.66))
-
-                                    Slider(value: $settings.scrollSpeed, in: 0.1...3.0, step: 0.1)
-                                        .tint(OpenDTXPalette.yellow)
-                                }
-
-                                SettingsCard(
-                                    title: "判定线位置",
-                                    description: "拖动时会在整个屏幕上显示实际判定线位置。",
-                                    systemImage: "arrow.up.and.down"
-                                ) {
-                                    HStack {
-                                        Text("下")
-                                        Spacer()
-                                        Text(judgementLinePositionText)
-                                            .font(.title3.weight(.black).monospacedDigit())
-                                            .foregroundStyle(OpenDTXPalette.cyan)
-                                        Spacer()
-                                        Text("上")
-                                    }
-                                    .font(.caption.weight(.bold))
-                                    .foregroundStyle(OpenDTXPalette.whiteBlue.opacity(0.66))
-
-                                    Slider(
-                                        value: $settings.judgementLinePosition,
-                                        in: -1...1,
-                                        step: 0.05,
-                                        onEditingChanged: setJudgementLineEditing
+                            Group {
+                                if section == .gameplay {
+                                    gameplayOptions
+                                } else {
+                                    MIDISettingsPanel(
+                                        midi: settings.midi,
+                                        autoPlayEnabled: $settings.autoPlayEnabled
                                     )
-                                    .tint(OpenDTXPalette.cyan)
-                                }
-
-                                SettingsCard(
-                                    title: "声音与判定",
-                                    description: "音量同时作用于主音频和谱面鼓音色。",
-                                    systemImage: settings.volume == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill"
-                                ) {
-                                    HStack {
-                                        Text("播放音量")
-                                            .font(.subheadline.weight(.bold))
-                                            .foregroundStyle(.white)
-                                        Spacer()
-                                        Text("\(Int(settings.volume * 100))%")
-                                            .font(.headline.weight(.black).monospacedDigit())
-                                            .foregroundStyle(OpenDTXPalette.yellow)
-                                    }
-
-                                    Slider(value: $settings.volume, in: 0...1, step: 0.01)
-                                        .tint(OpenDTXPalette.yellow)
-
-                                    Toggle("自动演奏", isOn: $settings.autoPlayEnabled)
-                                        .font(.subheadline.weight(.bold))
-                                        .foregroundStyle(.white)
-                                        .tint(OpenDTXPalette.cyan)
                                 }
                             }
                             .frame(maxWidth: 720)
@@ -746,6 +695,14 @@ struct GameplaySettingsView: View {
 
             Spacer()
 
+            Picker("设置分类", selection: $section) {
+                ForEach(Section.allCases) { item in
+                    Text(item.title).tag(item)
+                }
+            }
+            .pickerStyle(.segmented)
+            .frame(width: 250)
+
             Button("完成") { dismiss() }
                 .font(.subheadline.weight(.black))
                 .buttonStyle(.borderedProminent)
@@ -764,34 +721,40 @@ struct GameplaySettingsView: View {
 
     private var settingsIntroduction: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("PLAY STYLE")
+            Text(section == .gameplay ? "PLAY STYLE" : "MIDI DRUM INPUT")
                 .font(.caption.weight(.black).monospaced())
                 .tracking(1.5)
                 .foregroundStyle(OpenDTXPalette.cyan)
-            Text("进入游玩前，先调整到舒服的位置。")
+            Text(section == .gameplay ? "进入游玩前，先调整到舒服的位置。" : "击打鼓垫，让每一下落在正确的轨道。")
                 .font(.system(.title, design: .rounded, weight: .black))
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("所有设置会立即保存，并在下一次进入谱面时继续使用。")
+            Text(section == .gameplay
+                 ? "所有设置会立即保存，并在下一次进入谱面时继续使用。"
+                 : "用 USB-C 接入鼓机，选择设备，然后点选一个鼓件并击打对应鼓垫。配对会自动保存。")
                 .font(.subheadline)
                 .foregroundStyle(OpenDTXPalette.whiteBlue.opacity(0.68))
                 .fixedSize(horizontal: false, vertical: true)
 
             Spacer()
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text("当前")
-                    .font(.caption2.weight(.black).monospaced())
-                    .foregroundStyle(OpenDTXPalette.whiteBlue.opacity(0.52))
-                Text("SPEED  x\(settings.scrollSpeed, specifier: "%.1f")")
-                Text("LINE   \(judgementLinePositionText)")
-                Text("VOLUME \(Int(settings.volume * 100))%")
+            if section == .gameplay {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("当前")
+                        .font(.caption2.weight(.black).monospaced())
+                        .foregroundStyle(OpenDTXPalette.whiteBlue.opacity(0.52))
+                    Text("SPEED  x\(settings.scrollSpeed, specifier: "%.1f")")
+                    Text("LINE   \(judgementLinePositionText)")
+                    Text("VOLUME \(Int(settings.volume * 100))%")
+                }
+                .font(.caption.weight(.black).monospaced())
+                .foregroundStyle(.white)
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            } else {
+                MIDISettingsStatus(midi: settings.midi)
             }
-            .font(.caption.weight(.black).monospaced())
-            .foregroundStyle(.white)
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .padding(20)
         .frame(maxHeight: .infinity)
@@ -816,6 +779,81 @@ struct GameplaySettingsView: View {
         let percent = Int(abs(settings.judgementLinePosition) * 100)
         if percent == 0 { return "默认" }
         return settings.judgementLinePosition > 0 ? "上移 \(percent)%" : "下移 \(percent)%"
+    }
+
+    private var gameplayOptions: some View {
+        VStack(spacing: 16) {
+            SettingsCard(
+                title: "谱面流速",
+                description: "只改变音符移动速度，不改变歌曲音高。",
+                systemImage: "gauge.with.dots.needle.67percent"
+            ) {
+                HStack {
+                    Text("慢")
+                    Spacer()
+                    Text("x\(settings.scrollSpeed, specifier: "%.1f")")
+                        .font(.title3.weight(.black).monospacedDigit())
+                        .foregroundStyle(OpenDTXPalette.yellow)
+                    Spacer()
+                    Text("快")
+                }
+                .font(.caption.weight(.bold))
+                .foregroundStyle(OpenDTXPalette.whiteBlue.opacity(0.66))
+
+                Slider(value: $settings.scrollSpeed, in: 0.1...3.0, step: 0.1)
+                    .tint(OpenDTXPalette.yellow)
+            }
+
+            SettingsCard(
+                title: "判定线位置",
+                description: "拖动时会在整个屏幕上显示实际判定线位置。",
+                systemImage: "arrow.up.and.down"
+            ) {
+                HStack {
+                    Text("下")
+                    Spacer()
+                    Text(judgementLinePositionText)
+                        .font(.title3.weight(.black).monospacedDigit())
+                        .foregroundStyle(OpenDTXPalette.cyan)
+                    Spacer()
+                    Text("上")
+                }
+                .font(.caption.weight(.bold))
+                .foregroundStyle(OpenDTXPalette.whiteBlue.opacity(0.66))
+
+                Slider(
+                    value: $settings.judgementLinePosition,
+                    in: -1...1,
+                    step: 0.05,
+                    onEditingChanged: setJudgementLineEditing
+                )
+                .tint(OpenDTXPalette.cyan)
+            }
+
+            SettingsCard(
+                title: "声音与判定",
+                description: "音量同时作用于主音频和谱面鼓音色。",
+                systemImage: settings.volume == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill"
+            ) {
+                HStack {
+                    Text("播放音量")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.white)
+                    Spacer()
+                    Text("\(Int(settings.volume * 100))%")
+                        .font(.headline.weight(.black).monospacedDigit())
+                        .foregroundStyle(OpenDTXPalette.yellow)
+                }
+
+                Slider(value: $settings.volume, in: 0...1, step: 0.01)
+                    .tint(OpenDTXPalette.yellow)
+
+                Toggle("自动演奏", isOn: $settings.autoPlayEnabled)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.white)
+                    .tint(OpenDTXPalette.cyan)
+            }
+        }
     }
 }
 
@@ -865,6 +903,343 @@ private struct SettingsCard<Content: View>: View {
                 .stroke(.white.opacity(0.12), lineWidth: 1)
         }
     }
+}
+
+private struct MIDISettingsStatus: View {
+    @ObservedObject var midi: MIDIInputManager
+
+    var body: some View {
+        Label(
+            midi.isConnected ? "MIDI 输入已就绪" : "等待 MIDI 设备",
+            systemImage: midi.isConnected ? "cable.connector" : "cable.connector.slash"
+        )
+        .font(.caption.weight(.black))
+        .foregroundStyle(midi.isConnected ? Color.green : OpenDTXPalette.yellow)
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+private struct MIDISettingsPanel: View {
+    @ObservedObject var midi: MIDIInputManager
+    @Binding var autoPlayEnabled: Bool
+    @State private var showClearConfirmation = false
+
+    private let columns = [GridItem(.adaptive(minimum: 280), spacing: 12)]
+
+    var body: some View {
+        VStack(spacing: 16) {
+            connectionCard
+            inputMonitor
+
+            SettingsCard(
+                title: "鼓件配对",
+                description: "一个鼓件可接收多个音符；同一音符只会触发一个鼓件。",
+                systemImage: "dot.radiowaves.left.and.right"
+            ) {
+                HStack(spacing: 10) {
+                    Text(midi.learningChannel == nil ? "选择鼓件后，击打一次对应鼓垫。" : "正在监听下一次击打…")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(midi.learningChannel == nil
+                                         ? OpenDTXPalette.whiteBlue.opacity(0.66)
+                                         : OpenDTXPalette.yellow)
+
+                    Spacer()
+
+                    Button("恢复 GM 默认") {
+                        midi.restoreGeneralMIDIDefaults()
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(OpenDTXPalette.cyan)
+
+                    Button("全部清除", role: .destructive) {
+                        showClearConfirmation = true
+                    }
+                    .buttonStyle(.bordered)
+                }
+
+                LazyVGrid(columns: columns, spacing: 12) {
+                    ForEach(MIDIDrumLane.all) { lane in
+                        MIDILaneMappingCard(
+                            lane: lane,
+                            notes: midi.notes(for: lane.channel),
+                            isLearning: midi.learningChannel == lane.channel,
+                            onLearn: { midi.beginLearning(channel: lane.channel) },
+                            onRemove: midi.remove(note:)
+                        )
+                    }
+                }
+            }
+        }
+        .confirmationDialog(
+            "清除全部 MIDI 配对？",
+            isPresented: $showClearConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("清除全部配对", role: .destructive) {
+                midi.clearMappings()
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("设备仍会保持连接，但击打鼓垫不会触发轨道，直到重新配对。")
+        }
+    }
+
+    private var connectionCard: some View {
+        SettingsCard(
+            title: "MIDI 输入设备",
+            description: "USB-C 设备插入后会自动出现，也可以手动刷新。",
+            systemImage: "cable.connector"
+        ) {
+            if midi.sources.isEmpty {
+                HStack(spacing: 12) {
+                    Image(systemName: "externaldrive.badge.questionmark")
+                        .font(.title2)
+                        .foregroundStyle(OpenDTXPalette.yellow)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("未检测到 MIDI 输入")
+                            .font(.subheadline.weight(.black))
+                            .foregroundStyle(.white)
+                        Text("确认鼓机已开机，并使用支持数据传输的 USB-C 线。")
+                            .font(.caption)
+                            .foregroundStyle(OpenDTXPalette.whiteBlue.opacity(0.62))
+                    }
+                    Spacer()
+                    refreshButton
+                }
+                .padding(12)
+                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            } else {
+                HStack(spacing: 12) {
+                    Circle()
+                        .fill(midi.isConnected ? Color.green : Color.orange)
+                        .frame(width: 10, height: 10)
+                        .shadow(color: midi.isConnected ? .green : .orange, radius: 6)
+
+                    Picker(
+                        "输入设备",
+                        selection: Binding(
+                            get: { midi.selectedSourceID ?? 0 },
+                            set: { midi.selectSource(id: $0) }
+                        )
+                    ) {
+                        ForEach(midi.sources) { source in
+                            Text(source.name).tag(source.id)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .tint(.white)
+
+                    if let detail = midi.selectedSource?.detail, !detail.isEmpty {
+                        Text(detail)
+                            .font(.caption)
+                            .foregroundStyle(OpenDTXPalette.whiteBlue.opacity(0.58))
+                            .lineLimit(1)
+                    }
+
+                    Spacer()
+                    refreshButton
+                }
+            }
+
+            if let connectionError = midi.connectionError {
+                Label(connectionError, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Color.orange)
+            }
+
+            Toggle("使用电鼓游玩（关闭自动演奏）", isOn: Binding(
+                get: { !autoPlayEnabled },
+                set: { autoPlayEnabled = !$0 }
+            ))
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(.white)
+            .tint(OpenDTXPalette.cyan)
+        }
+    }
+
+    private var refreshButton: some View {
+        Button {
+            midi.refreshSources()
+        } label: {
+            Label("刷新", systemImage: "arrow.clockwise")
+        }
+        .font(.caption.weight(.black))
+        .buttonStyle(.bordered)
+        .tint(OpenDTXPalette.cyan)
+    }
+
+    private var inputMonitor: some View {
+        SettingsCard(
+            title: "实时输入",
+            description: "击打任意鼓垫，确认鼓机正在发送 Note On。",
+            systemImage: "waveform.path.ecg"
+        ) {
+            if let event = midi.lastEvent {
+                HStack(spacing: 16) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("NOTE")
+                            .font(.caption2.weight(.black).monospaced())
+                            .foregroundStyle(OpenDTXPalette.whiteBlue.opacity(0.52))
+                        Text("\(event.note)")
+                            .font(.system(.largeTitle, design: .rounded, weight: .black).monospacedDigit())
+                            .foregroundStyle(OpenDTXPalette.yellow)
+                        Text(midiNoteName(event.note))
+                            .font(.caption.weight(.black).monospaced())
+                            .foregroundStyle(OpenDTXPalette.cyan)
+                    }
+                    .frame(width: 74, alignment: .leading)
+
+                    VStack(alignment: .leading, spacing: 7) {
+                        HStack {
+                            Text("力度")
+                            Spacer()
+                            Text("\(event.velocity) / 127")
+                                .monospacedDigit()
+                        }
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.white)
+
+                        GeometryReader { proxy in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(.white.opacity(0.10))
+                                Capsule()
+                                    .fill(LinearGradient(
+                                        colors: [OpenDTXPalette.cyan, OpenDTXPalette.yellow, OpenDTXPalette.pink],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    ))
+                                    .frame(width: proxy.size.width * CGFloat(event.velocity) / 127)
+                            }
+                        }
+                        .frame(height: 12)
+
+                        Text("MIDI CH \(event.midiChannel + 1)")
+                            .font(.caption2.weight(.black).monospaced())
+                            .foregroundStyle(OpenDTXPalette.whiteBlue.opacity(0.58))
+                    }
+
+                    if let channel = midi.channel(for: event.note),
+                       let lane = MIDIDrumLane.all.first(where: { $0.channel == channel }) {
+                        Label(lane.name, systemImage: "arrow.right.circle.fill")
+                            .font(.caption.weight(.black))
+                            .foregroundStyle(OpenDTXPalette.cyan)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 8)
+                            .background(OpenDTXPalette.cyan.opacity(0.12), in: Capsule())
+                    } else {
+                        Text("未配对")
+                            .font(.caption.weight(.black))
+                            .foregroundStyle(Color.orange)
+                    }
+                }
+                .id(event.id)
+                .transition(.opacity.combined(with: .scale(scale: 0.98)))
+            } else {
+                HStack(spacing: 10) {
+                    ForEach(0..<8, id: \.self) { index in
+                        Capsule()
+                            .fill(index == 0 ? OpenDTXPalette.cyan.opacity(0.7) : .white.opacity(0.10))
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                .frame(height: 12)
+                .overlay(alignment: .bottomLeading) {
+                    Text("等待第一次击打")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(OpenDTXPalette.whiteBlue.opacity(0.62))
+                        .offset(y: 24)
+                }
+                .padding(.bottom, 22)
+            }
+        }
+    }
+}
+
+private struct MIDILaneMappingCard: View {
+    let lane: MIDIDrumLane
+    let notes: [UInt8]
+    let isLearning: Bool
+    let onLearn: () -> Void
+    let onRemove: (UInt8) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(spacing: 10) {
+                Image(systemName: lane.systemImage)
+                    .font(.headline.weight(.bold))
+                    .foregroundStyle(isLearning ? OpenDTXPalette.navy : OpenDTXPalette.cyan)
+                    .frame(width: 34, height: 34)
+                    .background(isLearning ? OpenDTXPalette.yellow : OpenDTXPalette.cyan.opacity(0.12),
+                                in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(lane.name)
+                        .font(.subheadline.weight(.black))
+                        .foregroundStyle(.white)
+                    Text("\(lane.shortName) · DTX \(lane.channel)")
+                        .font(.caption2.weight(.black).monospaced())
+                        .foregroundStyle(OpenDTXPalette.whiteBlue.opacity(0.52))
+                }
+
+                Spacer()
+
+                Button(action: onLearn) {
+                    Label(isLearning ? "等待击打" : "配对", systemImage: isLearning ? "wave.3.right" : "plus")
+                }
+                .font(.caption.weight(.black))
+                .buttonStyle(.borderedProminent)
+                .tint(isLearning ? OpenDTXPalette.yellow : OpenDTXPalette.blue)
+                .foregroundStyle(isLearning ? OpenDTXPalette.navy : .white)
+            }
+
+            if notes.isEmpty {
+                Text(isLearning ? "现在击打要绑定的鼓垫" : "尚未分配 MIDI 音符")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(isLearning ? OpenDTXPalette.yellow : OpenDTXPalette.whiteBlue.opacity(0.48))
+                    .frame(height: 26)
+            } else {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 7) {
+                        ForEach(notes, id: \.self) { note in
+                            Button {
+                                onRemove(note)
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Text("\(note) · \(midiNoteName(note))")
+                                    Image(systemName: "xmark")
+                                        .font(.caption2.weight(.black))
+                                }
+                                .font(.caption.weight(.black).monospacedDigit())
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 6)
+                                .background(.white.opacity(0.09), in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(.white)
+                            .accessibilityLabel("移除 MIDI 音符 \(note)")
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
+                .frame(height: 26)
+            }
+        }
+        .padding(13)
+        .background(isLearning ? OpenDTXPalette.yellow.opacity(0.10) : .white.opacity(0.045),
+                    in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .stroke(isLearning ? OpenDTXPalette.yellow : .white.opacity(0.08), lineWidth: isLearning ? 2 : 1)
+        }
+    }
+}
+
+private func midiNoteName(_ note: UInt8) -> String {
+    let names = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"]
+    let value = Int(note)
+    return "\(names[value % 12])\(value / 12 - 1)"
 }
 
 private struct FullScreenJudgementLinePreview: View {
@@ -918,6 +1293,31 @@ private struct FullScreenJudgementLinePreview: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: isVisible)
         .allowsHitTesting(false)
         .accessibilityHidden(!isVisible)
+    }
+}
+
+private struct MIDIConnectionBadge: View {
+    @ObservedObject var midi: MIDIInputManager
+
+    var body: some View {
+        if midi.isConnected {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(Color.green)
+                    .frame(width: 7, height: 7)
+                Text("MIDI")
+                    .font(.caption2.weight(.black).monospaced())
+                if let event = midi.lastEvent {
+                    Text("N\(event.note)")
+                        .font(.caption2.weight(.black).monospacedDigit())
+                        .foregroundStyle(OpenDTXPalette.yellow)
+                }
+            }
+            .foregroundStyle(OpenDTXPalette.whiteBlue)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 5)
+            .background(.white.opacity(0.08), in: Capsule())
+        }
     }
 }
 
@@ -1063,6 +1463,9 @@ struct SongView: View {
         .task(id: chart?.sourceURL) {
             await samplePlayer.load(chart: chart)
         }
+        .onReceive(settings.midi.noteOnPublisher) { event in
+            recordMIDIHit(event)
+        }
         .onReceive(judgementTimer) { _ in advanceJudge() }
     }
 
@@ -1174,6 +1577,8 @@ struct SongView: View {
 
             Spacer()
 
+            MIDIConnectionBadge(midi: settings.midi)
+
             Circle()
                 .fill(audioPlayer.isPlaying ? Color.green : OpenDTXPalette.yellow)
                 .frame(width: 7, height: 7)
@@ -1234,6 +1639,13 @@ struct SongView: View {
         }
         judgeSession = session
         judgeState = session.state
+    }
+
+    private func recordMIDIHit(_ event: MIDIInputEvent) {
+        guard !showSettings,
+              let channel = settings.midi.channel(for: event.note),
+              let lane = DTXChart.drumChannels.firstIndex(of: channel) else { return }
+        recordHit(lane)
     }
 
     private func advanceJudge() {
