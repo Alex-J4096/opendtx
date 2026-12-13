@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import UIKit
 
@@ -49,9 +50,27 @@ final class LibraryViewModel: ObservableObject {
     }
 }
 
+struct ScrollSpeed {
+    // The arcade SPEED menu jumps directly from 10× to 20×.
+    private static let values = Array(stride(from: 0.5, through: 10.0, by: 0.25)) + [20.0]
+    static let sliderRange = 0.0...Double(values.count - 1)
+    private var index = Self.values.firstIndex(of: 1.0)!
+
+    var sliderPosition: Double {
+        get { Double(index) }
+        set {
+            let range = Self.sliderRange
+            index = Int(min(max(newValue, range.lowerBound), range.upperBound).rounded())
+        }
+    }
+
+    var multiplier: Double { Self.values[index] }
+    var label: String { "×" + multiplier.formatted(.number.precision(.fractionLength(1...2))) }
+}
+
 @MainActor
 final class GameplaySettings: ObservableObject {
-    @Published var scrollSpeed = 1.0
+    @Published var scrollSpeed = ScrollSpeed()
     @Published var judgementLinePosition = 0.0
     @Published var volume = 1.0
     @Published var autoPlayEnabled = true
@@ -611,7 +630,7 @@ private func difficultyColor(_ difficulty: DTXDifficulty) -> Color {
     }
 }
 
-private func difficultyLevelText(_ rawLevel: Int?) -> String {
+func difficultyLevelText(_ rawLevel: Int?) -> String {
     guard let rawLevel else { return "—" }
     return String(format: "%.1f", Double(rawLevel) / 10.0)
 }
@@ -743,7 +762,7 @@ struct GameplaySettingsView: View {
                     Text("当前")
                         .font(.caption2.weight(.black).monospaced())
                         .foregroundStyle(OpenDTXPalette.whiteBlue.opacity(0.52))
-                    Text("SPEED  x\(settings.scrollSpeed, specifier: "%.1f")")
+                    Text("SPEED  \(settings.scrollSpeed.label)")
                     Text("LINE   \(judgementLinePositionText)")
                     Text("VOLUME \(Int(settings.volume * 100))%")
                 }
@@ -785,23 +804,25 @@ struct GameplaySettingsView: View {
         VStack(spacing: 16) {
             SettingsCard(
                 title: "谱面流速",
-                description: "只改变音符移动速度，不改变歌曲音高。",
+                description: "每档增加 0.25 倍，10 倍后直接跳到 20 倍。歌曲速度保持不变。",
                 systemImage: "gauge.with.dots.needle.67percent"
             ) {
                 HStack {
-                    Text("慢")
+                    Text("×0.5")
                     Spacer()
-                    Text("x\(settings.scrollSpeed, specifier: "%.1f")")
+                    Text(settings.scrollSpeed.label)
                         .font(.title3.weight(.black).monospacedDigit())
                         .foregroundStyle(OpenDTXPalette.yellow)
                     Spacer()
-                    Text("快")
+                    Text("×20.0")
                 }
                 .font(.caption.weight(.bold))
                 .foregroundStyle(OpenDTXPalette.whiteBlue.opacity(0.66))
 
-                Slider(value: $settings.scrollSpeed, in: 0.1...3.0, step: 0.1)
+                Slider(value: $settings.scrollSpeed.sliderPosition, in: ScrollSpeed.sliderRange, step: 1)
                     .tint(OpenDTXPalette.yellow)
+                    .accessibilityLabel("谱面流速")
+                    .accessibilityValue(settings.scrollSpeed.label)
             }
 
             SettingsCard(
@@ -1257,15 +1278,15 @@ private struct FullScreenJudgementLinePreview: View {
                 Color.black.opacity(isVisible ? 0.18 : 0)
 
                 Rectangle()
-                    .fill(OpenDTXPalette.cyan.opacity(0.20))
+                    .fill(Color.yellow.opacity(0.25))
                     .frame(height: 14)
                     .blur(radius: 5)
                     .position(x: proxy.size.width / 2, y: lineY)
 
                 Rectangle()
-                    .fill(.white)
-                    .frame(height: 2)
-                    .shadow(color: OpenDTXPalette.cyan, radius: 7)
+                    .fill(.yellow)
+                    .frame(height: 3)
+                    .shadow(color: .yellow, radius: 7)
                     .position(x: proxy.size.width / 2, y: lineY)
 
                 HStack(spacing: 7) {
@@ -1293,31 +1314,6 @@ private struct FullScreenJudgementLinePreview: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: isVisible)
         .allowsHitTesting(false)
         .accessibilityHidden(!isVisible)
-    }
-}
-
-private struct MIDIConnectionBadge: View {
-    @ObservedObject var midi: MIDIInputManager
-
-    var body: some View {
-        if midi.isConnected {
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(Color.green)
-                    .frame(width: 7, height: 7)
-                Text("MIDI")
-                    .font(.caption2.weight(.black).monospaced())
-                if let event = midi.lastEvent {
-                    Text("N\(event.note)")
-                        .font(.caption2.weight(.black).monospacedDigit())
-                        .foregroundStyle(OpenDTXPalette.yellow)
-                }
-            }
-            .foregroundStyle(OpenDTXPalette.whiteBlue)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 5)
-            .background(.white.opacity(0.08), in: Capsule())
-        }
     }
 }
 
@@ -1358,81 +1354,30 @@ struct SongView: View {
                     onExit: { dismiss() }
                 )
             } else {
-                GeometryReader { geometry in
-                    let sidePanelWidth = min(max(geometry.size.width * 0.22, 210), 280)
-
-                    ZStack {
-                        gameplayBackground
-
-                        VStack(spacing: 0) {
-                            gameplayHeader
-
-                            HStack(spacing: 0) {
-                                ArcadeScorePanel(
-                                    state: judgeState,
-                                    totalNotes: chart?.notes.count ?? 0,
-                                    difficulty: difficulty,
-                                    level: chart?.level,
-                                    lastJudgement: lastJudgement
-                                )
-                                .frame(width: sidePanelWidth)
-
-                                Rectangle()
-                                    .fill(OpenDTXPalette.cyan.opacity(0.42))
-                                    .frame(width: 1)
-
-                                MetalNoteView(
-                                    chart: chart,
-                                    scrollSpeed: settings.scrollSpeed,
-                                    judgementLinePosition: settings.judgementLinePosition,
-                                    noteStyle: .placeholder,
-                                    judgementGeneration: judgementGeneration,
-                                    judgementEvents: judgementVisualEvents,
-                                    audioTime: { audioPlayer.currentTime },
-                                    onLaneHit: recordHit
-                                )
-                                .overlay(alignment: .topLeading) {
-                                    if let errorMessage = audioPlayer.errorMessage ?? samplePlayer.errorMessage {
-                                        Text(errorMessage)
-                                            .font(.caption)
-                                            .padding(10)
-                                            .background(.red.opacity(0.85), in: RoundedRectangle(cornerRadius: 8))
-                                            .foregroundStyle(.white)
-                                            .padding()
-                                    }
-                                }
-                                .overlay(alignment: .top) {
-                                    if let lastJudgement {
-                                        VStack(spacing: 2) {
-                                            Text(judgementName(lastJudgement.judgement))
-                                                .font(.system(.title2, design: .rounded, weight: .black))
-                                            Text(String(format: "%+.0f ms", lastJudgement.offsetMilliseconds))
-                                                .font(.caption.weight(.bold).monospacedDigit())
-                                        }
-                                        .foregroundStyle(judgementColor(lastJudgement.judgement))
-                                        .shadow(color: .black, radius: 3)
-                                        .padding(.top, 18)
-                                    }
-                                }
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                                Rectangle()
-                                    .fill(OpenDTXPalette.cyan.opacity(0.42))
-                                    .frame(width: 1)
-
-                                ArcadeComboPanel(
-                                    combo: judgeState.combo,
-                                    song: song,
-                                    difficulty: difficulty,
-                                    chart: chart
-                                )
-                                .frame(width: sidePanelWidth)
-                            }
-                            .frame(maxHeight: .infinity)
-
-                            gameplayFooter
-                        }
-                    }
+                GameplayStage(
+                    song: song,
+                    difficulty: difficulty,
+                    state: judgeState,
+                    fast: fastCount,
+                    slow: slowCount,
+                    lastJudgement: lastJudgement,
+                    settings: settings,
+                    audioPlayer: audioPlayer,
+                    loadingSamples: samplePlayer.isLoading,
+                    errorMessage: audioPlayer.errorMessage ?? samplePlayer.errorMessage,
+                    onBack: { dismiss() },
+                    onSettings: { showSettings = true },
+                    onPlay: togglePlayback
+                ) {
+                    MetalNoteView(
+                        chart: chart,
+                        scrollSpeed: settings.scrollSpeed,
+                        judgementLinePosition: settings.judgementLinePosition,
+                        judgementGeneration: judgementGeneration,
+                        judgementEvents: judgementVisualEvents,
+                        audioTime: { audioPlayer.currentTime },
+                        onLaneHit: recordHit
+                    )
                 }
             }
         }
@@ -1469,137 +1414,16 @@ struct SongView: View {
         .onReceive(judgementTimer) { _ in advanceJudge() }
     }
 
-    private var gameplayBackground: some View {
-        LinearGradient(
-            colors: [Color.black, OpenDTXPalette.navy, Color.black],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-        .ignoresSafeArea()
-    }
-
-    private var gameplayHeader: some View {
-        HStack(spacing: 14) {
-            Button {
-                dismiss()
-            } label: {
-                Image(systemName: "chevron.left")
-                    .font(.headline.weight(.black))
-                    .frame(width: 34, height: 34)
+    private func togglePlayback() {
+        if audioPlayer.currentTime == 0, let url = chart?.mainAudioURL {
+            Task {
+                await audioPlayer.load(url: url)
+                audioPlayer.setVolume(Float(settings.volume))
+                audioPlayer.toggle()
             }
-            .buttonStyle(.bordered)
-            .tint(OpenDTXPalette.cyan)
-            .accessibilityLabel("返回选曲")
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(song.title)
-                    .font(.headline.weight(.black))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                Text(song.artist.isEmpty ? "未知艺术家" : song.artist)
-                    .font(.caption)
-                    .foregroundStyle(OpenDTXPalette.whiteBlue.opacity(0.68))
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 10)
-
-            Text(difficulty.displayName)
-                .font(.caption.weight(.black).monospaced())
-                .foregroundStyle(difficultyColor(difficulty))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(.black.opacity(0.28), in: Capsule())
-
-            Button {
-                showSettings = true
-            } label: {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.headline)
-                    .frame(width: 36, height: 36)
-            }
-            .buttonStyle(.bordered)
-            .tint(OpenDTXPalette.cyan)
-            .accessibilityLabel("游玩设置")
-
-            Button {
-                if audioPlayer.currentTime == 0, let url = chart?.mainAudioURL {
-                    Task {
-                        await audioPlayer.load(url: url)
-                        audioPlayer.setVolume(Float(settings.volume))
-                        audioPlayer.toggle()
-                    }
-                } else {
-                    audioPlayer.toggle()
-                }
-            } label: {
-                Label(
-                    audioPlayer.isLoading || samplePlayer.isLoading
-                        ? "加载中…"
-                        : (audioPlayer.isPlaying ? "暂停" : "播放"),
-                    systemImage: audioPlayer.isPlaying ? "pause.fill" : "play.fill"
-                )
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(OpenDTXPalette.yellow)
-            .foregroundStyle(OpenDTXPalette.navy)
-            .disabled(audioPlayer.isLoading || samplePlayer.isLoading)
+        } else {
+            audioPlayer.toggle()
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
-        .background(.black.opacity(0.72))
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(OpenDTXPalette.cyan.opacity(0.42))
-                .frame(height: 1)
-        }
-    }
-
-    private var gameplayFooter: some View {
-        HStack(spacing: 14) {
-            Label("SPEED", systemImage: "gauge.with.dots.needle.67percent")
-                .font(.caption2.weight(.black).monospaced())
-                .foregroundStyle(OpenDTXPalette.cyan)
-            Text("x\(settings.scrollSpeed, specifier: "%.1f")")
-                .font(.headline.weight(.black).monospacedDigit())
-                .foregroundStyle(.white)
-
-            Rectangle()
-                .fill(.white.opacity(0.20))
-                .frame(width: 1, height: 22)
-
-            Label("判定线", systemImage: "arrow.up.and.down")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(OpenDTXPalette.whiteBlue.opacity(0.74))
-            Text(judgementLinePositionText)
-                .font(.caption.weight(.black).monospacedDigit())
-                .foregroundStyle(.white)
-
-            Spacer()
-
-            MIDIConnectionBadge(midi: settings.midi)
-
-            Circle()
-                .fill(audioPlayer.isPlaying ? Color.green : OpenDTXPalette.yellow)
-                .frame(width: 7, height: 7)
-            Text(audioPlayer.isLoading ? "LOADING" : (audioPlayer.isPlaying ? "PLAYING" : "READY"))
-                .font(.caption2.weight(.black).monospaced())
-                .foregroundStyle(OpenDTXPalette.whiteBlue)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 9)
-        .background(.black.opacity(0.78))
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(OpenDTXPalette.cyan.opacity(0.42))
-                .frame(height: 1)
-        }
-    }
-
-    private var judgementLinePositionText: String {
-        let percent = Int(abs(settings.judgementLinePosition) * 100)
-        guard percent > 0 else { return "默认" }
-        return settings.judgementLinePosition > 0 ? "上 \(percent)%" : "下 \(percent)%"
     }
 
     private func syncPlaybackVolume() {
@@ -1650,26 +1474,23 @@ struct SongView: View {
 
     private func advanceJudge() {
         guard !showResults else { return }
+        let time = audioPlayer.currentTime
+        let results: [DTXJudgementResult]
         if settings.autoPlayEnabled {
             guard audioPlayer.isPlaying, var autoPlayer = chartAutoPlayer else { return }
-            let results = autoPlayer.advance(to: audioPlayer.currentTime)
-            if let result = results.last {
-                lastJudgement = result
-            }
-            handleJudgementResults(results, occurredAt: audioPlayer.currentTime)
+            results = autoPlayer.advance(to: time)
             chartAutoPlayer = autoPlayer
-            judgeState = autoPlayer.state
-            return
+        } else {
+            guard var session = judgeSession else { return }
+            results = session.advance(to: time)
+            judgeSession = session
         }
 
-        guard var session = judgeSession else { return }
-        let results = session.advance(to: audioPlayer.currentTime)
-        if let result = results.last {
-            lastJudgement = result
-        }
-        handleJudgementResults(results, occurredAt: audioPlayer.currentTime)
-        judgeSession = session
-        judgeState = session.state
+        // Keep the session cursor current without refreshing the HUD on empty ticks.
+        guard let latest = results.last else { return }
+        lastJudgement = latest
+        judgeState = latest.state
+        handleJudgementResults(results, occurredAt: time)
     }
 
     private func appendVisualEvents(
@@ -1746,27 +1567,6 @@ struct SongView: View {
         samplePlayer.stopAll()
         showResults = false
         resetJudgeSession()
-    }
-
-    private func judgementName(_ judgement: DTXJudgement) -> String {
-        switch judgement {
-        case .perfect: "PERFECT"
-        case .great: "GREAT"
-        case .good: "GOOD"
-        case .poor: "POOR"
-        case .miss: "MISS"
-        case .bad: "BAD"
-        }
-    }
-
-    private func judgementColor(_ judgement: DTXJudgement) -> Color {
-        switch judgement {
-        case .perfect: OpenDTXPalette.cyan
-        case .great: Color.green
-        case .good: OpenDTXPalette.yellow
-        case .poor: Color.orange
-        case .miss, .bad: OpenDTXPalette.pink
-        }
     }
 }
 
@@ -1878,7 +1678,7 @@ private struct GameplayResultView: View {
                 .tracking(1.3)
                 .foregroundStyle(OpenDTXPalette.cyan)
 
-            Text(String(format: "%07d", score))
+            Text(score.text)
                 .font(.system(size: 42, weight: .black, design: .rounded))
                 .monospacedDigit()
                 .minimumScaleFactor(0.62)
@@ -1937,7 +1737,7 @@ private struct GameplayResultView: View {
                     Text("完成率")
                         .font(.caption2.weight(.black))
                         .foregroundStyle(OpenDTXPalette.whiteBlue.opacity(0.60))
-                    Text(completionText)
+                    Text(score.completionText)
                         .font(.system(.title2, design: .rounded, weight: .black))
                         .foregroundStyle(OpenDTXPalette.yellow)
                         .monospacedDigit()
@@ -1949,11 +1749,7 @@ private struct GameplayResultView: View {
     private var resultJudgementPanel: some View {
         ResultPanel(title: "判定情况") {
             VStack(spacing: 8) {
-                ArcadeJudgeRow(title: "PERFECT", value: state.perfectCount, color: OpenDTXPalette.cyan)
-                ArcadeJudgeRow(title: "GREAT", value: state.greatCount, color: .green)
-                ArcadeJudgeRow(title: "GOOD", value: state.goodCount, color: OpenDTXPalette.yellow)
-                ArcadeJudgeRow(title: "POOR", value: state.poorCount, color: .orange)
-                ArcadeJudgeRow(title: "MISS", value: state.missCount, color: OpenDTXPalette.pink)
+                JudgementRows(state: state, compact: true)
 
                 Rectangle()
                     .fill(.white.opacity(0.16))
@@ -1969,22 +1765,7 @@ private struct GameplayResultView: View {
 
     private var totalNotes: Int { chart?.notes.count ?? 0 }
 
-    private var weightedResult: Double {
-        Double(state.perfectCount)
-            + Double(state.greatCount) * 0.8
-            + Double(state.goodCount) * 0.5
-            + Double(state.poorCount) * 0.2
-    }
-
-    private var score: Int {
-        guard totalNotes > 0 else { return 0 }
-        return Int(min(weightedResult / Double(totalNotes), 1) * 1_000_000)
-    }
-
-    private var completionText: String {
-        guard totalNotes > 0 else { return "0.00%" }
-        return String(format: "%.2f%%", min(weightedResult / Double(totalNotes), 1) * 100)
-    }
+    private var score: GameplayScore { GameplayScore(state: state, totalNotes: totalNotes) }
 }
 
 private struct ResultPanel<Content: View>: View {
@@ -2047,229 +1828,5 @@ private struct ResultTimingMetric: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
         .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-    }
-}
-
-private struct ArcadeScorePanel: View {
-    let state: DTXJudgeState
-    let totalNotes: Int
-    let difficulty: DTXDifficulty
-    let level: Int?
-    let lastJudgement: DTXJudgementResult?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("SCORE")
-                .font(.caption.weight(.black).monospaced())
-                .tracking(1.4)
-                .foregroundStyle(OpenDTXPalette.whiteBlue.opacity(0.68))
-
-            Text(String(format: "%07d", score))
-                .font(.system(size: 42, weight: .black, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(.white)
-                .minimumScaleFactor(0.64)
-                .lineLimit(1)
-
-            Rectangle()
-                .fill(OpenDTXPalette.cyan.opacity(0.44))
-                .frame(height: 1)
-
-            Text("JUDGE")
-                .font(.caption2.weight(.black).monospaced())
-                .foregroundStyle(OpenDTXPalette.cyan)
-
-            ArcadeJudgeRow(title: "PERFECT", value: state.perfectCount, color: OpenDTXPalette.cyan)
-            ArcadeJudgeRow(title: "GREAT", value: state.greatCount, color: .green)
-            ArcadeJudgeRow(title: "GOOD", value: state.goodCount, color: OpenDTXPalette.yellow)
-            ArcadeJudgeRow(title: "POOR", value: state.poorCount, color: .orange)
-            ArcadeJudgeRow(title: "MISS", value: state.missCount, color: OpenDTXPalette.pink)
-
-            HStack {
-                Text("MAX COMBO")
-                Spacer()
-                Text("\(state.maxCombo)")
-                    .monospacedDigit()
-            }
-            .font(.caption.weight(.black).monospaced())
-            .foregroundStyle(.white)
-            .padding(.top, 2)
-
-            Spacer(minLength: 8)
-
-            if let lastJudgement {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(lastJudgementName(lastJudgement.judgement))
-                        .font(.headline.weight(.black).monospaced())
-                    Text(String(format: "%+.0f ms", lastJudgement.offsetMilliseconds))
-                        .font(.caption.monospacedDigit())
-                }
-                .foregroundStyle(lastJudgementColor(lastJudgement.judgement))
-            }
-
-            HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(difficulty.displayName)
-                        .font(.caption2.weight(.black).monospaced())
-                        .foregroundStyle(difficultyColor(difficulty))
-                    Text(difficultyLevelText(level))
-                        .font(.system(.title2, design: .rounded, weight: .black))
-                        .monospacedDigit()
-                        .foregroundStyle(.white)
-                }
-
-                Spacer()
-
-                Text(accuracyText)
-                    .font(.title3.weight(.black).monospacedDigit())
-                    .foregroundStyle(OpenDTXPalette.whiteBlue)
-            }
-            .padding(.top, 8)
-            .overlay(alignment: .top) {
-                Rectangle()
-                    .fill(.white.opacity(0.16))
-                    .frame(height: 1)
-            }
-        }
-        .padding(16)
-        .background(
-            LinearGradient(
-                colors: [.black.opacity(0.86), OpenDTXPalette.deepBlue.opacity(0.72)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        )
-    }
-
-    private var weightedResult: Double {
-        Double(state.perfectCount)
-            + Double(state.greatCount) * 0.8
-            + Double(state.goodCount) * 0.5
-            + Double(state.poorCount) * 0.2
-    }
-
-    private var score: Int {
-        guard totalNotes > 0 else { return 0 }
-        return Int(min(weightedResult / Double(totalNotes), 1) * 1_000_000)
-    }
-
-    private var accuracyText: String {
-        guard totalNotes > 0 else { return "0.00%" }
-        return String(format: "%.2f%%", min(weightedResult / Double(totalNotes), 1) * 100)
-    }
-
-    private func lastJudgementName(_ judgement: DTXJudgement) -> String {
-        switch judgement {
-        case .perfect: "PERFECT"
-        case .great: "GREAT"
-        case .good: "GOOD"
-        case .poor: "POOR"
-        case .miss: "MISS"
-        case .bad: "BAD"
-        }
-    }
-
-    private func lastJudgementColor(_ judgement: DTXJudgement) -> Color {
-        switch judgement {
-        case .perfect: OpenDTXPalette.cyan
-        case .great: .green
-        case .good: OpenDTXPalette.yellow
-        case .poor: .orange
-        case .miss, .bad: OpenDTXPalette.pink
-        }
-    }
-}
-
-private struct ArcadeJudgeRow: View {
-    let title: String
-    let value: Int
-    let color: Color
-
-    var body: some View {
-        HStack(spacing: 8) {
-            RoundedRectangle(cornerRadius: 2)
-                .fill(color)
-                .frame(width: 5, height: 15)
-            Text(title)
-                .foregroundStyle(.white.opacity(0.72))
-            Spacer()
-            Text("\(value)")
-                .foregroundStyle(.white)
-                .monospacedDigit()
-        }
-        .font(.caption.weight(.bold).monospaced())
-    }
-}
-
-private struct ArcadeComboPanel: View {
-    let combo: Int
-    let song: DTXSong
-    let difficulty: DTXDifficulty
-    let chart: DTXChart?
-
-    var body: some View {
-        VStack(spacing: 10) {
-            Text("\(combo)")
-                .font(.system(size: 72, weight: .black, design: .rounded))
-                .monospacedDigit()
-                .minimumScaleFactor(0.5)
-                .lineLimit(1)
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [OpenDTXPalette.cyan, .white, OpenDTXPalette.purple],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .shadow(color: OpenDTXPalette.cyan.opacity(0.45), radius: 8)
-
-            Text("COMBO")
-                .font(.system(.title3, design: .rounded, weight: .black))
-                .tracking(2)
-                .foregroundStyle(.white)
-
-            Rectangle()
-                .fill(OpenDTXPalette.cyan.opacity(0.44))
-                .frame(height: 1)
-
-            SongArtworkView(url: chart?.previewImageURL)
-                .aspectRatio(1, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(.white.opacity(0.24), lineWidth: 1)
-                }
-
-            VStack(spacing: 4) {
-                Text(song.title)
-                    .font(.headline.weight(.black))
-                    .foregroundStyle(.white)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-                Text(song.artist.isEmpty ? "未知艺术家" : song.artist)
-                    .font(.caption)
-                    .foregroundStyle(OpenDTXPalette.whiteBlue.opacity(0.66))
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 6)
-
-            HStack {
-                Text(difficulty.displayName)
-                    .foregroundStyle(difficultyColor(difficulty))
-                Spacer()
-                Text("BPM \(chart?.initialBPM ?? 0, specifier: "%.0f")")
-                    .foregroundStyle(OpenDTXPalette.whiteBlue)
-            }
-            .font(.caption2.weight(.black).monospaced())
-        }
-        .padding(16)
-        .background(
-            LinearGradient(
-                colors: [OpenDTXPalette.deepBlue.opacity(0.72), .black.opacity(0.86)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        )
     }
 }

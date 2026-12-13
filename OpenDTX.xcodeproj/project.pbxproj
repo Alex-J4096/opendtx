@@ -12,6 +12,7 @@
 		70980AC8302A97150016DF0F /* DTXTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70980AC3302A97150016DF0F /* DTXTypes.swift */; };
 		A10000010000000000000004 /* OpenDTXApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000004 /* OpenDTXApp.swift */; };
 		A10000010000000000000005 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000005 /* ContentView.swift */; };
+		A10000010000000000000016 /* GameplayHUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000016 /* GameplayHUD.swift */; };
 		A10000010000000000000006 /* MetalNoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000006 /* MetalNoteView.swift */; };
 		A10000010000000000000007 /* AudioPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000007 /* AudioPlayer.swift */; };
 		A10000010000000000000008 /* NoteShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000008 /* NoteShaders.metal */; };
@@ -20,6 +21,7 @@
 		A10000010000000000000010 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A20000010000000000000010 /* AVFoundation.framework */; };
 		A10000010000000000000011 /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A20000010000000000000011 /* AudioToolbox.framework */; };
 		A10000010000000000000012 /* DTX_charts in Resources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000012 /* DTX_charts */; };
+		A10000010000000000000015 /* graphics in Resources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000015 /* graphics */; };
 		A10000010000000000000013 /* MIDIInputManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000013 /* MIDIInputManager.swift */; };
 		A10000010000000000000014 /* CoreMIDI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A20000010000000000000014 /* CoreMIDI.framework */; };
 /* End PBXBuildFile section */
@@ -30,6 +32,7 @@
 		70980AC3302A97150016DF0F /* DTXTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DTXTypes.swift; sourceTree = "<group>"; };
 		A20000010000000000000004 /* OpenDTXApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenDTXApp.swift; sourceTree = "<group>"; };
 		A20000010000000000000005 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A20000010000000000000016 /* GameplayHUD.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameplayHUD.swift; sourceTree = "<group>"; };
 		A20000010000000000000006 /* MetalNoteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalNoteView.swift; sourceTree = "<group>"; };
 		A20000010000000000000007 /* AudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPlayer.swift; sourceTree = "<group>"; };
 		A20000010000000000000008 /* NoteShaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = NoteShaders.metal; sourceTree = "<group>"; };
@@ -42,6 +45,7 @@
 		A20000010000000000000010 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
 		A20000010000000000000011 /* AudioToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = System/Library/Frameworks/AudioToolbox.framework; sourceTree = SDKROOT; };
 		A20000010000000000000012 /* DTX_charts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = DTX_charts; sourceTree = "<group>"; };
+		A20000010000000000000015 /* graphics */ = {isa = PBXFileReference; lastKnownFileType = folder; path = graphics; sourceTree = "<group>"; };
 		A20000010000000000000013 /* MIDIInputManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MIDIInputManager.swift; sourceTree = "<group>"; };
 		A20000010000000000000014 /* CoreMIDI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMIDI.framework; path = System/Library/Frameworks/CoreMIDI.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
@@ -88,6 +92,7 @@
 				A40000010000000000000004 /* Products */,
 				70980AC5302A97150016DF0F /* Sources */,
 				A20000010000000000000012 /* DTX_charts */,
+				A20000010000000000000015 /* graphics */,
 			);
 			sourceTree = "<group>";
 		};
@@ -96,6 +101,7 @@
 			children = (
 				A20000010000000000000004 /* OpenDTXApp.swift */,
 				A20000010000000000000005 /* ContentView.swift */,
+				A20000010000000000000016 /* GameplayHUD.swift */,
 				A20000010000000000000006 /* MetalNoteView.swift */,
 				A20000010000000000000007 /* AudioPlayer.swift */,
 				A2000001000000000000000C /* AudioDecoder.m */,
@@ -171,6 +177,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000010000000000000012 /* DTX_charts in Resources */,
+				A10000010000000000000015 /* graphics in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -183,6 +190,7 @@
 			files = (
 				A10000010000000000000004 /* OpenDTXApp.swift in Sources */,
 				A10000010000000000000005 /* ContentView.swift in Sources */,
+				A10000010000000000000016 /* GameplayHUD.swift in Sources */,
 				A10000010000000000000006 /* MetalNoteView.swift in Sources */,
 				A10000010000000000000007 /* AudioPlayer.swift in Sources */,
 				A1000001000000000000000C /* AudioDecoder.m in Sources */,
